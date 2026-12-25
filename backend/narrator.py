@@ -3,8 +3,10 @@ import json
 import httpx
 
 
-ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
-MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+# gemini-3.5-flash-lite is on Google's free tier; override with GEMINI_MODEL if needed
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+
 
 SYSTEM_PROMPT = """You are FinanceNarrate AI — a world-class financial analyst and executive communications expert.
 Your role is to transform structured financial data analysis into crisp, authoritative, board-ready narratives.
@@ -25,36 +27,35 @@ Tone: Professional CFO presenting to the board of directors."""
 
 class FinanceNarrator:
     def __init__(self):
-        self.api_key = os.getenv("ANTHROPIC_API_KEY", "")
+        self.api_key = os.getenv("GEMINI_API_KEY", "")
 
     async def generate_narrative(self, analysis: dict) -> dict:
-        """Call Claude API to generate board-ready narrative from analysis dict."""
+        """Call the Gemini API to generate board-ready narrative from analysis dict."""
         
         # Build a rich prompt from the analysis
         prompt = self._build_prompt(analysis)
         
-        headers = {
-            "Content-Type": "application/json",
-            "x-api-key": self.api_key,
-            "anthropic-version": "2023-06-01",
-        }
-        
+        headers = {"Content-Type": "application/json", "x-goog-api-key": self.api_key}
         payload = {
-            "model": MODEL,
-            "max_tokens": 1500,
-            "system": SYSTEM_PROMPT,
-            "messages": [{"role": "user", "content": prompt}],
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            # Leaves room for the model's thinking as well as the summary
+            "generationConfig": {"maxOutputTokens": 4000},
         }
 
         try:
+            if not self.api_key:
+                raise RuntimeError("GEMINI_API_KEY is not set")
             async with httpx.AsyncClient(timeout=60) as client:
-                resp = await client.post(ANTHROPIC_API_URL, headers=headers, json=payload)
+                resp = await client.post(API_URL, headers=headers, json=payload)
                 if resp.is_error:
-                    # Keep Anthropic's own explanation (billing, model, key...)
+                    # Keep Google's own explanation (key, quota, model...)
                     raise RuntimeError(f"{resp.status_code}: {resp.text[:300]}")
-                data = resp.json()
-                narrative_text = "".join(b.get("text", "") for b in data["content"])
-                return self._parse_narrative(narrative_text)
+                parts = resp.json()["candidates"][0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+                if not text.strip():
+                    raise RuntimeError("Gemini returned an empty reply")
+                return self._parse_narrative(text)
         except Exception as e:
             # Fallback: generate a rule-based narrative if API fails
             return self._fallback_narrative(analysis, str(e))

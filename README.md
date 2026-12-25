@@ -1,6 +1,6 @@
 # FinanceNarrate AI — Executive Financial Insight Engine
 
-> Transform raw financial spreadsheets into board-ready executive narratives using Claude AI + Pandas.
+> Transform raw financial spreadsheets into board-ready executive narratives using Google Gemini + Pandas.
 
 ## 🌐 Live Demo
 **[https://financenarrateai.onrender.com](https://financenarrateai.onrender.com)**
@@ -16,7 +16,7 @@ financenarrateai/
 ├── backend/
 │   ├── main.py          # FastAPI app — REST endpoints
 │   ├── analyzer.py      # Pandas financial analysis engine
-│   ├── narrator.py      # Claude AI narrative generator
+│   ├── narrator.py      # Google Gemini narrative generator
 │   └── requirements.txt
 ├── frontend/
 │   └── index.html       # Executive-grade UI (single-file, zero dependencies)
@@ -31,7 +31,7 @@ financenarrateai/
 |-------|------|
 | API Server | FastAPI + Uvicorn |
 | Data Analysis | Pandas + NumPy |
-| AI Narrative | Anthropic Claude (claude-sonnet-4) |
+| AI Narrative | Google Gemini (Flash-Lite) |
 | Frontend | Vanilla HTML/CSS/JS (no framework) |
 | File Parsing | Pandas (CSV + Excel) |
 
@@ -46,10 +46,10 @@ cd backend
 pip install -r requirements.txt
 ```
 
-### 2. Set your Anthropic API key
+### 2. Set your Gemini API key
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-your-key-here
+export GEMINI_API_KEY=your-key-here
 ```
 
 > Without a key, the app runs with rule-based fallback narratives (still fully functional).
@@ -132,7 +132,7 @@ Feb 2024,1380000,920000,460000
 
 ## Features
 
-- **AI Executive Summary** — Claude drafts board-ready prose with CFO-level authority
+- **AI Executive Summary** — Gemini drafts board-ready prose with CFO-level authority
 - **Revenue Trend Analysis** — Growth rates, period-over-period sparklines, best/worst periods
 - **Expense Anomaly Detection** — Z-score statistical outliers flagged by severity (2.5σ threshold)
 - **KPI Dashboard** — Total revenue, expenses, profit margin, expense ratio, growth
@@ -167,5 +167,5 @@ automatically detect numeric columns for cross-category analysis.
 ```bash
 # Docker
 docker build -t financenarrateai .
-docker run -e ANTHROPIC_API_KEY=$KEY -p 8000:8000 financenarrateai
+docker run -e GEMINI_API_KEY=$KEY -p 8000:8000 financenarrateai
 ```
