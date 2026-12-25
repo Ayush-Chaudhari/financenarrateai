@@ -4,7 +4,7 @@ import httpx
 
 
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
-MODEL = "claude-sonnet-4-20250514"
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 
 SYSTEM_PROMPT = """You are FinanceNarrate AI — a world-class financial analyst and executive communications expert.
 Your role is to transform structured financial data analysis into crisp, authoritative, board-ready narratives.
@@ -49,9 +49,11 @@ class FinanceNarrator:
         try:
             async with httpx.AsyncClient(timeout=60) as client:
                 resp = await client.post(ANTHROPIC_API_URL, headers=headers, json=payload)
-                resp.raise_for_status()
+                if resp.is_error:
+                    # Keep Anthropic's own explanation (billing, model, key...)
+                    raise RuntimeError(f"{resp.status_code}: {resp.text[:300]}")
                 data = resp.json()
-                narrative_text = data["content"][0]["text"]
+                narrative_text = "".join(b.get("text", "") for b in data["content"])
                 return self._parse_narrative(narrative_text)
         except Exception as e:
             # Fallback: generate a rule-based narrative if API fails
@@ -66,6 +68,9 @@ class FinanceNarrator:
         anom   = analysis.get("anomalies", [])
 
         lines = ["Analyze the following financial data and generate an executive board summary:\n"]
+
+        if analysis.get("unit"):
+            lines.append(f"All money figures are in {analysis['unit']} (ignore the bare $ sign below).")
 
         # KPIs
         if kpis:
@@ -197,7 +202,7 @@ class FinanceNarrator:
         parts.extend(recs)
 
         if error:
-            parts.append(f"\n_(Note: AI narrative engine unavailable — using analytical fallback. Error: {error[:100]})_")
+            parts.append(f"\n_(Note: AI narrative engine unavailable — using analytical fallback. Error: {error[:300]})_")
 
         full = "\n".join(parts)
         return {"full_text": full, "sections": {"summary": full}, "fallback": True}

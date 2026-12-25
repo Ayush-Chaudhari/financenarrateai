@@ -222,10 +222,11 @@ class FinancialAnalyzer:
         if exp is not None:
             kpis["total_expenses"]  = round(float(exp.sum()), 2)
             kpis["avg_expenses"]    = round(float(exp.mean()), 2)
-        if rev is not None and exp is not None:
-            net = rev.sum() - exp.sum()
+        if rev is not None and (prof is not None or exp is not None):
+            # Use the reported net profit when the file has one.
+            net = prof.sum() if prof is not None and len(prof) else rev.sum() - exp.sum()
             kpis["net_profit"]      = round(float(net), 2)
-            kpis["expense_ratio"]   = round(float(exp.sum() / rev.sum() * 100), 2) if rev.sum() != 0 else None
+            kpis["expense_ratio"]   = round(float(exp.sum() / rev.sum() * 100), 2) if exp is not None and rev.sum() != 0 else None
             kpis["profit_margin"]   = round(float(net / rev.sum() * 100), 2) if rev.sum() != 0 else None
         return kpis
 

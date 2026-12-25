@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 from analyzer import FinancialAnalyzer
 from narrator import FinanceNarrator
+from loader import load_financials
 
 # Base directory = parent of backend/
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -48,16 +49,15 @@ async def analyze_financial_data(file: UploadFile = File(...)):
     try:
         content = await file.read()
         
-        # Parse file
-        if file.filename.endswith(".csv"):
-            df = pd.read_csv(io.BytesIO(content))
-        elif file.filename.endswith((".xlsx", ".xls")):
-            df = pd.read_excel(io.BytesIO(content))
-        else:
-            raise HTTPException(status_code=400, detail="Only CSV or Excel files supported.")
+        # Parse file (any sheet, rows or columns layout)
+        try:
+            df, sheet = load_financials(content, file.filename)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
         
         # Analyze
         analysis = analyzer.analyze(df)
+        analysis["unit"] = df.attrs.get("unit", "")
         
         # Generate narrative via LLM
         narrative = await narrator.generate_narrative(analysis)
@@ -65,12 +65,15 @@ async def analyze_financial_data(file: UploadFile = File(...)):
         return JSONResponse(content={
             "success": True,
             "filename": file.filename,
+            "sheet": sheet,
             "rows": len(df),
             "columns": list(df.columns),
             "analysis": analysis,
             "narrative": narrative
         })
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

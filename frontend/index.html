@@ -556,6 +556,13 @@ function renderResults(data) {
   // Narrative
   const nb = document.getElementById('narrative-body');
   nb.innerHTML = formatNarrative(narrative?.full_text || '');
+  if (data.sheet) {
+    const note = document.createElement('p');
+    note.style.cssText = 'font-size:12px;color:#888;margin-bottom:12px';
+    note.textContent = 'Analyzed sheet: ' + data.sheet + (analysis?.unit ? ' · Figures in ' + analysis.unit : '');
+    nb.prepend(note);
+  }
+  const periodNames = (analysis?.period_breakdown || []).map(r => r.period).slice(1);
 
   // KPIs
   renderKPIs(analysis?.kpis || {});
@@ -565,13 +572,13 @@ function renderResults(data) {
   const exp = analysis?.expenses;
   if (rev?.available) {
     drawSparkline('rev-chart', rev.values, '#c9a84c');
-    renderTrendBars('rev-trend-bars', rev.mom_growth || []);
+    renderTrendBars('rev-trend-bars', rev.mom_growth || [], periodNames);
   }
   if (exp?.available) {
     drawSparkline('exp-chart', exp.values, '#b5202a', exp.spikes || []);
     renderTrendBars('exp-trend-bars', (exp.values || []).slice(1).map((v,i)=>
       exp.values[i] > 0 ? ((v-exp.values[i])/exp.values[i]*100) : null
-    ));
+    ), periodNames);
   }
 
   // Anomalies
@@ -671,16 +678,16 @@ function drawSparkline(id, values, color, spikes = []) {
   });
 }
 
-function renderTrendBars(containerId, momValues) {
+function renderTrendBars(containerId, momValues, names = []) {
   const el = document.getElementById(containerId);
   if (!el || !momValues?.length) return;
-  const clean = momValues.filter(v => v !== null);
-  const maxAbs = Math.max(...clean.map(Math.abs), 1);
-  el.innerHTML = clean.slice(-5).map((v,i) => {
+  const clean = momValues.map((v, i) => ({v, name: names[i] || 'Period ' + (i + 2)})).filter(d => d.v !== null);
+  const maxAbs = Math.max(...clean.map(d => Math.abs(d.v)), 1);
+  el.innerHTML = clean.slice(-5).map(({v, name}) => {
     const pct = Math.min(Math.abs(v)/maxAbs*100, 100);
     const cls  = v >= 0 ? 'bar-green' : 'bar-red';
     return `<div class="trend-row">
-      <div class="trend-label">Period ${i+1}</div>
+      <div class="trend-label">${name}</div>
       <div class="trend-bar-wrap"><div class="trend-bar ${cls}" style="width:${pct}%"></div></div>
       <div class="trend-val">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</div>
     </div>`;
