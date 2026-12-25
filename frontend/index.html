@@ -591,8 +591,8 @@ function renderResults(data) {
 function formatNarrative(text) {
   if (!text) return '<p>No narrative generated.</p>';
   return text
-    .replace(/## (.+)/g, '<h2>$1</h2>')
     .replace(/### (.+)/g, '<h3>$1</h3>')
+    .replace(/## (.+)/g, '<h2>$1</h2>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\n\n/g, '</p><p>')
     .replace(/\n/g, '<br>')
